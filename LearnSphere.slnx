@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/services/">
+    <Project Path="services/AiTeacherService/AiTeacherService.csproj" />
+    <Project Path="services/ApiGateway/ApiGateway.csproj" />
+    <Project Path="services/CoursesService/CoursesService.csproj" />
+    <Project Path="services/UsersService/UsersService.csproj" />
+  </Folder>
+</Solution>

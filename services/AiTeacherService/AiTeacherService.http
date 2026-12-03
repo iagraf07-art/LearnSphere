@@ -1,0 +1,6 @@
+@AiTeacherService_HostAddress = http://localhost:5096
+
+GET {{AiTeacherService_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

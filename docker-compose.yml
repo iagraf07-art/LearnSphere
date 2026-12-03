@@ -1,0 +1,111 @@
+﻿services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: learnsphere-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-learnsphere}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+    ports:
+      - "5432:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d learnsphere"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - learnsphere-net
+
+  users-service:
+    build:
+      context: .
+      dockerfile: services/UsersService/Dockerfile
+    container_name: learnsphere-users-service
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=learnsphere;Username=postgres;Password=postgres
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - learnsphere-net
+
+  courses-service:
+    build:
+      context: .
+      dockerfile: services/CoursesService/Dockerfile
+    container_name: learnsphere-courses-service
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=learnsphere;Username=postgres;Password=postgres
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - learnsphere-net
+
+  ai-teacher-service:
+    build:
+      context: .
+      dockerfile: services/AiTeacherService/Dockerfile
+    container_name: learnsphere-ai-teacher-service
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=learnsphere;Username=postgres;Password=postgres
+      USERS_SERVICE_URL: http://users-service:8080
+      COURSES_SERVICE_URL: http://courses-service:8080
+    depends_on:
+      postgres:
+        condition: service_healthy
+      users-service:
+        condition: service_started
+      courses-service:
+        condition: service_started
+    networks:
+      - learnsphere-net
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: services/ApiGateway/Dockerfile
+    container_name: learnsphere-api-gateway
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      USERS_SERVICE_URL: http://users-service:8080
+      COURSES_SERVICE_URL: http://courses-service:8080
+      AI_SERVICE_URL: http://ai-teacher-service:8080
+    ports:
+      - "8080:8080"
+    depends_on:
+      - users-service
+      - courses-service
+      - ai-teacher-service
+    networks:
+      - learnsphere-net
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    container_name: learnsphere-frontend
+    restart: unless-stopped
+    ports:
+      - "8081:80"
+    depends_on:
+      - api-gateway
+    networks:
+      - learnsphere-net
+
+volumes:
+  db_data:
+
+networks:
+  learnsphere-net:
+    driver: bridge

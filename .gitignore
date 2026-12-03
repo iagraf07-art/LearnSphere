@@ -1,0 +1,12 @@
+﻿.vs/
+**/bin/
+**/obj/
+*.user
+*.suo
+.venv/
+**/__pycache__/
+*.db
+*.sqlite3
+.DS_Store
+Thumbs.db
+*.log
